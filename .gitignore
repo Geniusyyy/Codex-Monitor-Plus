@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.monitor-port
+*.log
+*.jsonl
+.env*
+.DS_Store

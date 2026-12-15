@@ -1,0 +1,42 @@
+# Codex Monitor Plus
+
+在 macOS 的 ChatGPT / Codex 桌面端查看当前对话的 Token 用量、上下文占用和压缩次数。可选连接一台 SSH 主机，在同一个面板中查看远端会话统计。
+
+基于 Kevin Ke 的 [Codex Monitor](https://github.com/KevinKE93/Codex-Monitor) 二次开发，保留原项目的面板、侧栏提示和本地逐回复统计。新增跨日志压缩计数、SSH 会话汇总和按模型估算的 API 费用。非 OpenAI 官方插件。
+
+## 启动
+
+需要 macOS、Python 3.10+ 和支持本机 DevTools 的桌面客户端。在项目根目录运行
+
+```bash
+bash MonitorPlus.command
+```
+
+如果应用已打开，保存工作后按 ⌘Q 完全退出。启动器会重新打开应用。保持终端运行。按 Control+C 停止刷新，完全退出桌面应用可关闭调试端口。
+
+默认只读本机会话。如需远端数据，先配置一个可信的 SSH 别名，确认无需交互即可登录，且远端有 Python 3.10+。将示例中的 devbox 换成该别名。
+
+```bash
+MONITOR_SSH_HOST=devbox bash MonitorPlus.command
+```
+
+## 统计口径
+
+- 每约 2 秒刷新。上下文按最近一次请求的输入量计算。缓存命中率为会话缓存输入占全部输入的比例。
+- 跨文件按会话 ID 和压缩事件时间去重。日志被清理时可能少计。远端仅支持会话汇总。
+- 按累计用量的增量区分模型，未缓存输入、缓存输入、输出分别计价。推理量已包含在输出中。缓存节省与同量普通输入相比。
+- 价格快照见 [pricing.py](MonitorPlus/pricing.py)，参考 [OpenAI API 定价](https://developers.openai.com/api/docs/pricing/)。默认标准文本费率，未计工具、缓存写入和长上下文溢价。缺少模型价格显示破折号，部分历史缺失会标记估算。金额不代表订阅扣费。
+
+## 隐私与限制
+
+本机通过回环调试端口临时加载面板，其他本机进程也可能访问该端口。请仅在可信设备上使用。客户端界面变化可能使插件失效。
+
+SSH 模式通过标准输入在远端运行统计脚本，扫描 ~/.codex/sessions，返回会话标识、时间、模型和统计数据。聊天正文留在远端。无需 API 密钥。仅连接可信主机。
+
+## 测试
+
+```bash
+python3 -m unittest discover -s tests
+```
+
+[MIT License](LICENSE) · 原项目版权归 Kevin Ke 所有。
