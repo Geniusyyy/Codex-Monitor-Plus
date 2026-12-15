@@ -250,6 +250,7 @@ def runtime_state(client: CDPClient) -> dict[str, Any]:
   const activeRow =
     activeSidebarRow();
   const activeId =
+    attr(activeRow, 'data-sidebar-archive-thread-id') ||
     attr(activeRow, 'data-app-action-sidebar-thread-id') ||
     attr(activeRow && activeRow.querySelector('[data-app-action-sidebar-thread-id]'), 'data-app-action-sidebar-thread-id') ||
     attr(document.querySelector('[data-conversation-id]'), 'data-conversation-id') ||
@@ -491,7 +492,7 @@ INJECTION_SCRIPT = r"""
 (payload => {
   // Bump this only when closures or event handlers change. A long-lived
   // renderer may still contain an observer from an older plugin release.
-  const RUNTIME_VERSION = 604;
+  const RUNTIME_VERSION = 605;
   const ROOT_ID = 'codex-context-token-inspector-root';
   const STYLE_ID = 'codex-context-token-inspector-style';
   const FOOTER_ATTR = 'data-context-token-footer';
@@ -635,7 +636,8 @@ INJECTION_SCRIPT = r"""
     return lines.join('\n');
   }
   function rowThreadId(row) {
-    return row.getAttribute('data-app-action-sidebar-thread-id') ||
+    return row.getAttribute('data-sidebar-archive-thread-id') ||
+      row.getAttribute('data-app-action-sidebar-thread-id') ||
       row.querySelector('[data-app-action-sidebar-thread-id]')?.getAttribute('data-app-action-sidebar-thread-id') ||
       null;
   }
@@ -1408,7 +1410,7 @@ INJECTION_SCRIPT = r"""
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['data-app-action-sidebar-thread-active', 'aria-current'],
+      attributeFilter: ['data-sidebar-archive-thread-id', 'data-app-action-sidebar-thread-id', 'data-app-action-sidebar-thread-active', 'aria-current'],
     });
     window.__codexContextTokenInspectorObserver = observer;
   }

@@ -1,5 +1,7 @@
 import os,re,json, subprocess, time, sys
-from live import connect,Path
+from pathlib import Path
+from live import connect, monitor_port
+from reconnect import acquire_lock, heartbeat_lines, reconnect
 root=Path(__file__).resolve().parent
 js=r"""rows=>{
 const k='__codexContextTokenInspectorPayload';
@@ -32,6 +34,12 @@ s.merge(s.payload);
 return s.rows.length;
 }"""
 import tempfile,threading
+port = monitor_port()
+try:
+    lock = acquire_lock(root / f'.bridge-{port}.lock')
+except OSError as exc:
+    sys.exit(f'Cannot lock MonitorPlus sync for port {port}: {exc}')
+
 def local():
     script=(root/'costs.js').read_text(encoding='utf-8')
     while True:
@@ -63,18 +71,15 @@ def run():
             ssh=subprocess.Popen(['ssh','-T','-o','BatchMode=yes','-o','ConnectTimeout=6','-o','ServerAliveInterval=10','-o','ServerAliveCountMax=2',host,'python3 -u -'],stdin=src,stdout=subprocess.PIPE)
             try:
                 last=None
-                for line in ssh.stdout:
+                stream=heartbeat_lines(ssh)
+                for line in stream:
                     rows=json.loads(line)
                     if rows is not None: last=rows
                     if last is None:continue
                     n=c.evaluate('('+js+')('+json.dumps(last)+')')
                     if rows is not None:print('Remote sessions:',n,flush=True)
             finally:
-                ssh.terminate();ssh.wait()
+                stream.close()
+                ssh.stdout.close()
     finally:c.close()
-while True:
-    try:run()
-    except Exception as e:print(type(e).__name__,flush=True)
-    time.sleep(8)
-    try:connect().close()
-    except Exception:break
+reconnect(run, connect, lambda: monitor_port() == port)

@@ -5,3 +5,4 @@ __pycache__/
 *.jsonl
 .env*
 .DS_Store
+.bridge-*.lock
