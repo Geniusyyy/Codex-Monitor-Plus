@@ -15,6 +15,19 @@
 
 可追加 `--limit 20`。终端版读取当前用户的 `CODEX_HOME/sessions`，默认位于 `~/.codex/sessions`。在 WSL 或 SSH 中运行 Codex CLI 时，请在同一个环境运行终端版。终端版按更新时间排序，不能感知桌面选中的对话。
 
+### Windows 试用与排查
+
+解压后在项目目录打开 PowerShell，依次运行
+
+```powershell
+.\MonitorPlus.cmd --once
+.\MonitorPlus.cmd --doctor
+```
+
+第一条显示本机会话统计。第二条只读检查日志数量、Microsoft Store 安装包和常用安装目录，不会启动应用。仅检测到 CLI 时可以直接运行 `.\MonitorPlus.cmd`。没有记录时，在运行 Codex 的同一环境完成一次对话后重试。
+
+若检测到候选程序，请确认来源和路径，保存工作并退出桌面端后再使用输出的命令。检测到 Electron 文件不保证支持调试接口。未检测到也不代表未安装。无需修改 WindowsApps 权限。分享检测输出前请遮盖个人目录名。
+
 ### 桌面内嵌模式（Windows / Linux 实验性）
 
 需要允许本机 DevTools 的兼容 Electron 客户端。先完全退出桌面应用，再用实际可执行文件路径替换以下示例。不要传入 Codex CLI 或浏览器路径。

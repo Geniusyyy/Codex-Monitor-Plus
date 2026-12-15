@@ -89,12 +89,16 @@ def desktop(port):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--doctor', action='store_true', help='Check logs and Windows desktop candidates')
     mode.add_argument('--app', help='Path to a trusted Electron Codex desktop executable')
     mode.add_argument('--port', type=int, help='Attach to an existing local Codex DevTools port')
     mode.add_argument('--terminal', action='store_true', help='Local session table (default)')
     parser.add_argument('--once', action='store_true', help='Print one terminal snapshot')
     parser.add_argument('--limit', type=int, default=10, help='Number of recent sessions')
     args = parser.parse_args()
+    if args.doctor:
+        from diagnose import doctor
+        return doctor()
     if args.limit < 1:
         parser.error('--limit must be positive')
     if args.app or args.port is not None:
