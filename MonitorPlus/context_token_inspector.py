@@ -12,9 +12,10 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
+CODEX_HOME = Path(os.getenv("CODEX_HOME") or Path.home() / ".codex")
 DEFAULT_ROOTS = [
-    Path.home() / ".codex" / "sessions",
-    Path.home() / ".codex" / "archived_sessions",
+    CODEX_HOME / "sessions",
+    CODEX_HOME / "archived_sessions",
 ]
 THREAD_ID_PATTERN = re.compile(
     r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"

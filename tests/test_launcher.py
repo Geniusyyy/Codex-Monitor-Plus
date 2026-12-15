@@ -1,0 +1,36 @@
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import monitor
+
+
+class LauncherTest(unittest.TestCase):
+    def test_empty_unicode_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / '模拟 用户'
+            home.mkdir()
+            result = subprocess.check_output(
+                [sys.executable, str(monitor.ROOT.parent / 'monitor.py'), '--once'],
+                env=dict(os.environ, CODEX_HOME=str(home)), text=True)
+            self.assertIn('No usage records', result)
+
+    def test_desktop_arguments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Path(tmp) / 'Codex Desktop.exe'
+            app.touch()
+            with patch('monitor.subprocess.Popen') as spawn:
+                port = monitor.launch(app)
+            args = spawn.call_args.args[0]
+            self.assertEqual(args[0], str(app.resolve()))
+            self.assertIn('--remote-debugging-address=127.0.0.1', args)
+            self.assertIn(f'--remote-debugging-port={port}', args)
+
+    def test_wrong_target(self):
+        with self.assertRaises(monitor.injector.CDPError):
+            monitor.injector.select_target([dict(type='page', title='Codex',
+                url='https://example.com', webSocketDebuggerUrl='ws://localhost/')])

@@ -30,10 +30,16 @@ class StatsTest(unittest.TestCase):
                     "".join(json.dumps(row)+"\n" for row in rows))
             (sessions / "rollout-2.jsonl").write_text(
                 json.dumps(rows[0])+"\n"+json.dumps(dict(type="compacted",timestamp="3")))
+            table = subprocess.check_output(
+                [sys.executable, str(ROOT.parent / 'monitor.py'), '--once'],
+                env=dict(os.environ, CODEX_HOME=str(sessions.parent)), text=True)
+            self.assertIn('1000/10000', table)
+            self.assertIn('$0.0082', table)
+            self.assertNotIn('PRIVATE', table)
             for prefix in ("", (ROOT / "pricing.py").read_text()):
                 code = prefix + (ROOT / "session_stats.py").read_text().replace("time.sleep(2)", "break")
                 result = subprocess.check_output([sys.executable,"-c",code],
-                    env=dict(os.environ,HOME=home), cwd=ROOT, text=True)
+                    env=dict(os.environ,HOME=home,USERPROFILE=home,CODEX_HOME=str(sessions.parent)), cwd=ROOT, text=True)
                 self.assertNotIn("PRIVATE",result)
                 item, = json.loads(result)
                 self.assertEqual(item["compactions"],2)

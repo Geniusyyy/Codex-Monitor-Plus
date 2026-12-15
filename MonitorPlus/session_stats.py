@@ -1,4 +1,4 @@
-import json,time,re
+import json,time,re,os,sys
 if "calculate" not in globals():from pricing import calculate,usage
 from pathlib import Path
 
@@ -8,7 +8,7 @@ while True:
     rows={}
     events={}
     history={}
-    for p in (Path.home()/'.codex/sessions').rglob('rollout-*.jsonl'):
+    for p in (Path(os.getenv('CODEX_HOME') or Path.home()/'.codex')/'sessions').rglob('rollout-*.jsonl'):
         try:
             stat=p.stat()
             key=(stat.st_ino,stat.st_size,stat.st_mtime_ns)
@@ -49,4 +49,5 @@ while True:
     rows={k:dict(v,compactions=len(events[k]),cost=calculate(history[k])) for k,v in rows.items()}
     print(json.dumps(list(rows.values()) if rows!=last else None),flush=True)
     last=rows
+    if '--once' in sys.argv: break
     time.sleep(2)

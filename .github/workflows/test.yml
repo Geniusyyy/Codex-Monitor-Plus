@@ -1,0 +1,25 @@
+name: Cross-platform tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - if: runner.os == 'Windows'
+        shell: cmd
+        run: MonitorPlus.cmd --once
+      - if: runner.os != 'Windows'
+        run: ./MonitorPlus.sh --once

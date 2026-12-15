@@ -33,7 +33,7 @@ return s.rows.length;
 }"""
 import tempfile,threading
 def local():
-    script=(root/'costs.js').read_text()
+    script=(root/'costs.js').read_text(encoding='utf-8')
     while True:
         try:
             c=connect()
