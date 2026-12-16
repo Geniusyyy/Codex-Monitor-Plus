@@ -24,9 +24,4 @@ if ! codex_monitor_wait_for_devtools "$port" 45; then
   exit 1
 fi
 status_message "监控已连接到本机调试接口，按 Control+C 停止刷新。完全退出 ChatGPT 可关闭调试端口。"
-python3 ./context_token_injector.py --port "$port" --once
-status_message '面板已加载，每 2 秒更新。'
-python3 bridge.py &
-bridge_pid=$!
-trap 'kill "$bridge_pid" 2>/dev/null || true' EXIT
-python3 ./context_token_injector.py --port "$port" --interval 2 --quiet
+exec python3 ../monitor.py --port "$port"

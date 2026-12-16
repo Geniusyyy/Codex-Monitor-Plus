@@ -492,7 +492,7 @@ INJECTION_SCRIPT = r"""
 (payload => {
   // Bump this only when closures or event handlers change. A long-lived
   // renderer may still contain an observer from an older plugin release.
-  const RUNTIME_VERSION = 605;
+  const RUNTIME_VERSION = 606;
   const ROOT_ID = 'codex-context-token-inspector-root';
   const STYLE_ID = 'codex-context-token-inspector-style';
   const FOOTER_ATTR = 'data-context-token-footer';
@@ -697,6 +697,19 @@ INJECTION_SCRIPT = r"""
         overflow: hidden;
         user-select: none;
       }
+      .cti-hud[data-collapsed="false"] {
+        box-sizing: border-box;
+        resize: both;
+        overflow: auto;
+        min-width: min(260px, calc(100vw - 28px));
+        min-height: 105px;
+        max-height: calc(100vh - 28px);
+        max-width: calc(100vw - 28px);
+      }
+      .cti-hud[data-collapsed="true"] {
+        width: max-content !important;
+        height: auto !important;
+      }
       .cti-hud button {
         display: inline-grid;
         place-items: center;
@@ -762,7 +775,8 @@ INJECTION_SCRIPT = r"""
         padding: 8px 9px;
         color: color-mix(in srgb, CanvasText 78%, transparent);
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        white-space: nowrap;
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
       .cti-hud[data-collapsed="true"] .cti-hud-body { display: none; }
       .cti-hud[data-collapsed="true"] .cti-unit-group { display: none; }
@@ -861,11 +875,12 @@ INJECTION_SCRIPT = r"""
     };
   }
   function applyStoredHudPosition(root) {
+    if (root.hasAttribute('data-dragging')) return;
     try {
       const position = JSON.parse(localStorage.getItem(POSITION_KEY) || 'null');
       if (!position || typeof position.left !== 'number' || typeof position.top !== 'number') return;
-      root.style.left = `${Math.max(8, Math.min(window.innerWidth - 48, position.left))}px`;
-      root.style.top = `${Math.max(8, Math.min(window.innerHeight - 32, position.top))}px`;
+      root.style.left = `${Math.max(8, Math.min(window.innerWidth - root.offsetWidth - 8, position.left))}px`;
+      root.style.top = `${Math.max(8, Math.min(window.innerHeight - root.offsetHeight - 8, position.top))}px`;
       root.style.right = 'auto';
       root.style.bottom = 'auto';
     } catch {}
@@ -1018,6 +1033,13 @@ INJECTION_SCRIPT = r"""
       });
     }
     document.body.appendChild(root);
+    root.addEventListener('pointerdown', event => {
+      if (root.dataset.collapsed === 'true') return;
+      const rect = root.getBoundingClientRect();
+      if (event.clientX < rect.right - 20 || event.clientY < rect.bottom - 20) return;
+      Object.assign(root.style, {left: rect.left+'px', top: rect.top+'px', right:'auto', bottom:'auto'});
+      localStorage.setItem(POSITION_KEY, JSON.stringify({left:rect.left, top:rect.top}));
+    }, true);
     applyStoredHudPosition(root);
     installHudDrag(root);
     updateUnitButtons(root);

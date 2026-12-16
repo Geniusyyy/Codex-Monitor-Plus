@@ -34,3 +34,17 @@ class LauncherTest(unittest.TestCase):
         with self.assertRaises(monitor.injector.CDPError):
             monitor.injector.select_target([dict(type='page', title='Codex',
                 url='https://example.com', webSocketDebuggerUrl='ws://localhost/')])
+
+    def test_supervisor_replaces_failed_worker(self):
+        from unittest.mock import MagicMock
+        panel, failed, replacement = MagicMock(), MagicMock(), MagicMock()
+        panel.__enter__.return_value = panel
+        panel.poll.side_effect = [None, None, 0]
+        panel.wait.side_effect = [subprocess.TimeoutExpired('panel', 5), 0, 0]
+        failed.poll.return_value = 1
+        replacement.poll.return_value = None
+        with patch('reconnect.acquire_lock'), patch('monitor.subprocess.Popen',
+                side_effect=[panel, failed, replacement]) as spawn:
+            self.assertEqual(monitor.supervise(['panel'], {'MONITOR_PORT': '12345'}), 0)
+            self.assertEqual(spawn.call_count, 3)
+            replacement.terminate.assert_called_once()

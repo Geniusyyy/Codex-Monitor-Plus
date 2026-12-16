@@ -78,12 +78,32 @@ def desktop(port):
     env = dict(os.environ, MONITOR_PORT=str(port), PYTHONUTF8='1')
     cmd = [sys.executable, str(ROOT / 'context_token_injector.py'), '--port', str(port)]
     subprocess.run(cmd + ['--once'], env=env, check=True)
-    with subprocess.Popen([sys.executable, str(ROOT / 'bridge.py')], env=env) as bridge:
+    return supervise(cmd + ['--interval', '2', '--quiet'], env)
+
+
+def supervise(cmd, env):
+    """The foreground injector owns the lifetime of the sync worker."""
+    from reconnect import acquire_lock
+    port = env['MONITOR_PORT']
+    with acquire_lock(ROOT / f'.supervisor-{port}.lock'), subprocess.Popen(cmd, env=env) as panel:
+        bridge = None
         try:
-            return subprocess.call(cmd + ['--interval', '2', '--quiet'], env=env)
+            while panel.poll() is None:
+                if bridge is None or bridge.poll() is not None:
+                    if bridge is not None:
+                        print(f'Sync exited ({bridge.returncode}), restarting.', flush=True)
+                    bridge = subprocess.Popen([sys.executable, str(ROOT / 'bridge.py')], env=env)
+                try:
+                    return panel.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    continue
+            return panel.returncode
         finally:
-            if bridge.poll() is None:
-                bridge.terminate()
+            for proc in (bridge, panel):
+                if proc is not None:
+                    if proc.poll() is None:
+                        proc.terminate()
+                    proc.wait()
 
 
 def main():
