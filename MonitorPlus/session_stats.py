@@ -37,8 +37,13 @@ while True:
                                 for field in ('input_tokens','cached_input_tokens','output_tokens','reasoning_output_tokens','total_tokens'):
                                     data[prefix+'_'+field.replace('reasoning_output','reasoning')]=(info.get(name) or {}).get(field,0)
                 if data and re.fullmatch('[0-9a-f-]{36}',tid or ''):
-                    n=data['latest_turn_input_tokens']
-                    data.update(thread_id=tid,latest_context_tokens=n,latest_context_percent=100*n/data['context_window'] if data['context_window'] else None)
+                    # This script also runs standalone over SSH.
+                    total = (info.get('last_token_usage') or {}).get('total_tokens')
+                    window = data['context_window']
+                    valid = type(total) is int and total >= 0 and type(window) is int and window > 0
+                    n = min(total, window) if valid else None
+                    data.update(thread_id=tid, latest_context_tokens=n,
+                                latest_context_percent=round(100*n/window, 1) if valid else None)
                 else: data=None
                 cache[p]=(key,data,tid,times,records)
             _,d,tid,times,records=cache[p]

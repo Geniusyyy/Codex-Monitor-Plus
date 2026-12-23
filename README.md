@@ -77,7 +77,7 @@ MONITOR_SSH_HOST=devbox bash MonitorPlus.command
 
 ## 统计口径
 
-- 每约 2 秒刷新。上下文按最近一次请求的输入量计算。缓存命中率为会话缓存输入占全部输入的比例。
+- 每约 2 秒刷新。上下文与桌面端 `/status` 一致，取最近一次请求的 `last_token_usage.total_tokens`（含输出），最多显示至窗口上限。会话累计用量和费用按原始记录计算。缓存命中率为会话缓存输入占全部输入的比例。
 - 跨文件按会话 ID 和压缩事件时间去重。日志被清理时可能少计。远端仅支持会话汇总。
 - 按累计用量的增量区分模型，未缓存输入、缓存输入、输出分别计价。推理量已包含在输出中。缓存节省与同量普通输入相比。
 - 价格快照见 [pricing.py](MonitorPlus/pricing.py)，参考 [OpenAI API 定价](https://developers.openai.com/api/docs/pricing/)。默认标准文本费率，未计工具、缓存写入和长上下文溢价。缺少模型价格显示破折号，部分历史缺失会标记估算。金额不代表订阅扣费。

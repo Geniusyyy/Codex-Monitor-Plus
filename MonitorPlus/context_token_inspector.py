@@ -89,6 +89,15 @@ def token_count_payload(row: dict[str, Any]) -> dict[str, Any] | None:
     return info if isinstance(info, dict) else None
 
 
+def context_used(last_usage, window):
+    """Match the desktop /status calculation without changing billed usage."""
+    total = as_int(last_usage.get("total_tokens"))
+    limit = as_int(window)
+    if total is None or total < 0 or limit is None or limit <= 0:
+        return None
+    return min(total, limit)
+
+
 def summarize_session(path: str | Path) -> dict[str, Any]:
     path = Path(path).expanduser()
     meta: dict[str, Any] = {}
@@ -115,7 +124,7 @@ def summarize_session(path: str | Path) -> dict[str, Any]:
     total_usage = (latest_token_event or {}).get("total_token_usage") or {}
     context_window = (latest_token_event or {}).get("model_context_window")
 
-    latest_context_tokens = as_int(last_usage.get("input_tokens"))
+    latest_context_tokens = context_used(last_usage, context_window)
     latest_context_percent = pct(latest_context_tokens, as_int(context_window))
 
     return {
@@ -184,7 +193,7 @@ def usage_summary_from_token_info(token_info: dict[str, Any]) -> dict[str, Any]:
     last_usage = token_info.get("last_token_usage") or {}
     total_usage = token_info.get("total_token_usage") or {}
     context_window = token_info.get("model_context_window")
-    latest_context_tokens = as_int(last_usage.get("input_tokens"))
+    latest_context_tokens = context_used(last_usage, context_window)
     return {
         "context_window": as_int(context_window),
         "latest_context_tokens": latest_context_tokens,

@@ -33,7 +33,7 @@ class StatsTest(unittest.TestCase):
             table = subprocess.check_output(
                 [sys.executable, str(ROOT.parent / 'monitor.py'), '--once'],
                 env=dict(os.environ, CODEX_HOME=str(sessions.parent)), text=True)
-            self.assertIn('1000/10000', table)
+            self.assertIn('1100/10000', table)
             self.assertIn('$0.0082', table)
             self.assertNotIn('PRIVATE', table)
             for prefix in ("", (ROOT / "pricing.py").read_text()):
@@ -42,5 +42,19 @@ class StatsTest(unittest.TestCase):
                     env=dict(os.environ,HOME=home,USERPROFILE=home,CODEX_HOME=str(sessions.parent)), cwd=ROOT, text=True)
                 self.assertNotIn("PRIVATE",result)
                 item, = json.loads(result)
+                self.assertEqual(item["latest_context_tokens"], 1100)
+                self.assertEqual(item["latest_context_percent"], 11)
                 self.assertEqual(item["compactions"],2)
                 self.assertAlmostEqual(item["cost"]["usd"],0.0082)
+
+    def test_status_context(self):
+        from MonitorPlus.context_token_inspector import usage_summary_from_token_info
+        for total, limit, expected in [(183427,258400,183427),(300000,258400,258400),
+                                       (0,100,0),(None,100,None),(-1,100,None),(1,0,None)]:
+            info = dict(last_token_usage=dict(input_tokens=182940,total_tokens=total),
+                        model_context_window=limit)
+            data = usage_summary_from_token_info(info)
+            self.assertEqual(data['latest_context_tokens'], expected)
+            self.assertEqual(data['latest_turn_total_tokens'], total)
+            if total == 183427:
+                self.assertEqual(data['latest_context_percent'], 71.0)
